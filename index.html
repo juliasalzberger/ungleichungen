@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ungleichungen zuordnen</title>
+<meta name="claude:search" content="Interaktive Zuordnungsübung zu Ungleichungen für das iPad, ähnlich einer LearningApps-Paarzuordnung. Karten werden aus einer Ablage per Finger in die Felder neben den Aufgaben gezogen und mit einem Button überprüft. Drei Stufen: Intervall- und Mengenschreibweise, Zahlenstrahl mit Grundmenge und Lösungsmenge, Ungleichung mit Grundmenge und Lösungsmenge. Gestaltet wie Magnetkarten an einer Schultafel.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Noto+Sans+Math&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ruhig, klar, schulisch – eine Übung, kein Spielzeug
+   IDEA: Magnetkarten, die man an der grünen Schultafel an ihren Platz schiebt
+   PICTURE: das Tafelfeld mit Zeilen und leeren Ablagefeldern, darunter die Kartenablage
+   COLOUR+TYPE: Tafelgrün, weiße Karten, Kreidegelb als Akzent; Atkinson Hyperlegible + Noto Sans Math
+   LAYOUT: Kopf mit Stufen, Tafel mit Zeilen, Ablage, Prüfen-Leiste */
+:root{color-scheme:light dark;--bg:light-dark(#eef1ec,#0f1714);--ink:light-dark(#16201c,#e8efe9);--board:light-dark(#24463b,#1a3029);--frame:light-dark(#8a6a45,#5b452c);--card:#ffffff;--cardink:#16201c;--chalk:#f2d35c;--ok:#2f8f5b;--bad:#c0392b;--muted:light-dark(#4f5d57,#a9b8b0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+.m{font-family:"Atkinson Hyperlegible","Noto Sans Math",sans-serif}
+button{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{padding:20px max(4vw,14px) 8px;max-width:1180px;margin:0 auto}
+h1{font-size:clamp(26px,4vw,38px);line-height:1.05;margin:0 0 6px;text-wrap:balance}
+.hint{margin:0;color:var(--muted);font-size:16px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.tab{min-height:48px;padding:8px 16px;border-radius:10px;border:2px solid var(--board);background:transparent;cursor:pointer;font-weight:700}
+.tab[aria-selected=true]{background:var(--board);color:#fff}
+.tab:focus-visible,.act:focus-visible{outline:3px solid var(--chalk);outline-offset:2px}
+</style>
+<header>
+<h1>Ungleichungen zuordnen</h1>
+<p class="hint">Ziehe die Karten aus der Ablage in die leeren Felder. Wenn alles belegt ist, tippe auf „Überprüfen“.</p>
+<div class="tabs" role="tablist" id="tabs"></div>
+</header>
+
+<style>
+main{max-width:1180px;margin:0 auto;padding:8px max(4vw,14px) 40px}
+.task{font-weight:700;margin:4px 0 12px}
+.board{background:var(--board);border:10px solid var(--frame);border-radius:14px;padding:clamp(10px,2.2vw,24px);display:grid;gap:12px clamp(10px,2vw,24px);box-shadow:inset 0 0 60px rgba(0,0,0,.25)}
+.colh{color:#dfe9e3;font-size:14px;margin:0;opacity:.85}
+.card{position:relative;min-height:64px;padding:12px 14px;border-radius:8px;border:3px solid transparent;background:var(--card);color:var(--cardink);font-size:clamp(16px,2.1vw,21px);line-height:1.3;box-shadow:0 3px 0 rgba(0,0,0,.25)}
+.anchor{background:#fbf6e3}
+.card svg{display:block;width:100%;height:auto;max-width:340px}
+.g{display:block;font-size:15px;color:#4f5d57;margin-top:2px}
+.slot{min-height:72px;border-radius:10px;border:2px dashed rgba(255,255,255,.55);padding:3px;transition:background .12s}
+.slot.over,.pool.over{background:rgba(242,211,92,.25)}
+.slot.ok{border:3px solid #6fd39b;background:rgba(47,143,91,.35)}
+.slot.no{border:3px solid #ff8a7a;background:rgba(192,57,43,.35)}
+.slot.empty{border-color:var(--chalk)}
+.chip{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.chip.drag{position:fixed;z-index:50;pointer-events:none;cursor:grabbing;transform:rotate(-2deg) scale(1.03);box-shadow:0 12px 24px rgba(0,0,0,.35)}
+.pool{margin-top:16px;padding:14px;border-radius:12px;border:2px dashed var(--muted);min-height:96px;display:flex;flex-wrap:wrap;gap:12px;align-content:flex-start}
+.pool .chip{flex:1 1 200px;max-width:320px}
+.pool:empty::before{content:"Alle Karten sind verteilt.";color:var(--muted);align-self:center}
+.poolh{margin:18px 0 0;font-weight:700}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-top:16px}
+.act{min-height:52px;padding:10px 20px;border-radius:10px;border:0;background:var(--chalk);color:#2a2208;font-weight:700;cursor:pointer}
+.act.sec{background:transparent;border:2px solid var(--board);color:var(--ink)}
+.res{font-weight:700;font-variant-numeric:tabular-nums}
+.res.win{padding:8px 14px;border-radius:10px;background:var(--chalk);color:#2a2208}
+@media(max-width:600px){.board{border-width:6px}.card{padding:10px;min-height:56px}.pool .chip{flex-basis:100%}}
+</style>
+<main>
+<p class="task" id="task"></p>
+<div class="board" id="board"></div>
+<p class="poolh">Kartenablage</p>
+<div class="pool" id="pool" aria-label="Kartenablage"></div>
+<div class="bar">
+<button class="act" id="check" type="button">Überprüfen</button>
+<button class="act sec" id="shuffle" type="button">Neu mischen</button>
+<span class="res" id="res" role="status"></span>
+</div>
+</main>
+
+<script>
+{
+const NL=(o)=>{ // Zahlenstrahl von -3 bis 4
+  const X=v=>22+(v+3)*36, y=30;
+  let s=`<svg viewBox="0 0 300 62" role="img" aria-label="${o.aria}"><line x1="6" y1="${y}" x2="292" y2="${y}" stroke="#16201c" stroke-width="2"/><path d="M286 ${y-5}L294 ${y}L286 ${y+5}" fill="none" stroke="#16201c" stroke-width="2"/>`;
+  for(let v=-3;v<=4;v++)s+=`<line x1="${X(v)}" y1="${y-5}" x2="${X(v)}" y2="${y+5}" stroke="#16201c" stroke-width="1.5"/><text x="${X(v)}" y="${y+22}" font-size="13" text-anchor="middle" fill="#16201c">${v<0?'−'+(-v):v}</text>`;
+  const c='#c0392b';
+  if(o.pts){o.pts.forEach(v=>s+=`<circle cx="${X(v)}" cy="${y}" r="5.5" fill="${c}"/>`);if(o.more)s+=`<text x="${X(-3)-10}" y="${y-9}" font-size="16" fill="${c}" text-anchor="middle">…</text>`}
+  else{
+    const a=o.a==null?6:X(o.a), b=o.b==null?290:X(o.b);
+    s+=`<line x1="${a}" y1="${y}" x2="${b}" y2="${y}" stroke="${c}" stroke-width="6"/>`;
+    const br=(x,d)=>`<path d="M${x+7*d} ${y-11}H${x}V${y+11}H${x+7*d}" fill="none" stroke="${c}" stroke-width="3"/>`;
+    if(o.a!=null)s+=br(X(o.a),o.ai?1:-1);
+    if(o.b!=null)s+=br(X(o.b),o.bi?-1:1);
+  }
+  return s+'</svg>';
+};
+const LV=[
+ {name:"1 · Intervall ↔ Menge",cols:["Intervall","Mengenschreibweise"],task:"Ordne jedem Intervall die passende Mengenschreibweise zu (G = ℚ).",pairs:[
+  ["]−2; 3]","{x | −2 < x ≤ 3}"],["[−2; 3[","{x | −2 ≤ x < 3}"],["[1; ∞[","{x | x ≥ 1}"],["]1; ∞[","{x | x > 1}"]]},
+ {name:"2 · Zahlenstrahl ↔ Grundmenge ↔ Lösungsmenge",cols:["Zahlenstrahl","Grundmenge","Lösungsmenge"],task:"Alle Zahlenstrahlen zeigen die Lösungen von x ≤ 2. Ordne jedem Zahlenstrahl die Grundmenge und die Lösungsmenge zu.",pairs:[
+  [NL({pts:[1,2],aria:"Punkte bei 1 und 2"}),"G = ℕ","L = {1; 2}"],
+  [NL({pts:[0,1,2],aria:"Punkte bei 0, 1 und 2"}),"G = ℕ₀","L = {0; 1; 2}"],
+  [NL({pts:[-3,-2,-1,0,1,2],more:1,aria:"Punkte nach links unbegrenzt bis 2"}),"G = ℤ","L = {x ∈ ℤ | x ≤ 2}"],
+  [NL({a:null,b:2,bi:1,aria:"Strahl nach links bis 2, 2 eingeschlossen"}),"G = ℚ","L = ]−∞; 2]"]]},
+ {name:"3 · Grundmenge ↔ Lösungsmenge",cols:["Ungleichung","Lösungsmenge"],task:"Ordne jeder Ungleichung mit ihrer Grundmenge die Lösungsmenge zu.",pairs:[
+  ["x + 2 < 5<span class=g>G = ℕ</span>","{1; 2}"],["x + 2 < 5<span class=g>G = ℕ₀</span>","{0; 1; 2}"],
+  ["x + 2 < 5<span class=g>G = ℤ</span>","{x ∈ ℤ | x < 3}"],["x + 2 < 5<span class=g>G = ℚ</span>","]−∞; 3["]]}
+];
+const $=id=>document.getElementById(id);
+const mix=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const tabs=$("tabs"),board=$("board"),pool=$("pool"),res=$("res");
+let lv=0;
+tabs.innerHTML=LV.map((l,i)=>`<button class="tab" role="tab" type="button" data-i="${i}">${l.name}</button>`).join('');
+
+function render(){
+  const L=LV[lv],k=L.cols.length,idx=L.pairs.map((_,i)=>i);
+  [...tabs.children].forEach((t,i)=>t.setAttribute('aria-selected',i===lv));
+  $("task").textContent=L.task;
+  board.style.gridTemplateColumns=`repeat(${k},minmax(0,1fr))`;
+  board.innerHTML=L.cols.map(h=>`<p class="colh">${h}</p>`).join('')+
+    mix(idx).map(i=>`<div class="card anchor m">${L.pairs[i][0]}</div>`+
+      L.cols.slice(1).map((_,j)=>`<div class="slot" data-row="${i}" data-c="${j+1}"></div>`).join('')).join('');
+  const chips=[];idx.forEach(i=>{for(let c=1;c<k;c++)chips.push([i,c])});
+  pool.innerHTML=mix(chips).map(([i,c])=>`<div class="card chip m" data-k="${i}" data-c="${c}">${L.pairs[i][c]}</div>`).join('');
+  res.textContent="";res.className="res";
+}
+function clearMarks(){board.querySelectorAll('.slot').forEach(s=>s.classList.remove('ok','no','empty'));res.textContent="";res.className="res"}
+
+// Ziehen mit Finger, Stift oder Maus
+let drag=null;
+document.addEventListener('pointerdown',e=>{
+  const c=e.target.closest('.chip');if(!c||drag)return;
+  e.preventDefault();
+  const r=c.getBoundingClientRect();
+  drag={el:c,from:c.parentElement,dx:e.clientX-r.left,dy:e.clientY-r.top,id:e.pointerId,over:null};
+  c.style.width=r.width+'px';c.classList.add('drag');move(e);
+});
+function target(x,y){const t=document.elementFromPoint(x,y);return t&&(t.closest('.slot')||t.closest('.pool'))}
+function move(e){
+  if(!drag||e.pointerId!==drag.id)return;
+  drag.el.style.left=(e.clientX-drag.dx)+'px';drag.el.style.top=(e.clientY-drag.dy)+'px';
+  const t=target(e.clientX,e.clientY);
+  if(drag.over&&drag.over!==t)drag.over.classList.remove('over');
+  if(t&&(t.classList.contains('pool')||t.dataset.c===drag.el.dataset.c)){t.classList.add('over');drag.over=t}else drag.over=null;
+}
+document.addEventListener('pointermove',move);
+function drop(e){
+  if(!drag||e.pointerId!==drag.id)return;
+  const {el,from,over}=drag;drag=null;
+  el.classList.remove('drag');el.style.left=el.style.top=el.style.width='';
+  if(over)over.classList.remove('over');
+  if(!over||over===from)return;
+  if(over.classList.contains('slot')){const old=over.querySelector('.chip');if(old)(from.classList.contains('slot')?from:pool).appendChild(old)}
+  over.appendChild(el);clearMarks();
+}
+document.addEventListener('pointerup',drop);
+document.addEventListener('pointercancel',drop);
+
+$("check").addEventListener('click',()=>{
+  const slots=[...board.querySelectorAll('.slot')];let ok=0,empty=0;
+  slots.forEach(s=>{
+    s.classList.remove('ok','no','empty');
+    const c=s.querySelector('.chip');
+    if(!c){empty++;s.classList.add('empty');return}
+    if(c.dataset.k===s.dataset.row){ok++;s.classList.add('ok')}else s.classList.add('no');
+  });
+  const n=slots.length;
+  if(ok===n){res.textContent="Alles richtig zugeordnet!";res.className="res win"}
+  else res.textContent=`${ok} von ${n} richtig`+(empty?` · ${empty} Feld${empty===1?'':'er'} noch leer`:'')+'. Rote Karten zurück in die Ablage ziehen oder tauschen.';
+});
+tabs.addEventListener('click',e=>{const t=e.target.closest('.tab');if(!t)return;lv=+t.dataset.i;render()});
+$("shuffle").addEventListener('click',render);
+render();
+}
+</script>
+</body>
+</html>
